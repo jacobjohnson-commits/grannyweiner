@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Granny's Wiener Escape 3D</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Creepster&family=Fredoka+One&family=Special+Elite&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+--red:#ff2244;--gold:#ffcc44;--cyan:#44ddff;--green:#44ff88;--orange:#ff8833;
+--bg:#06000a;--panel:rgba(10,3,18,0.92);--border:rgba(255,50,50,0.25);
+}
+body{background:#000;overflow:hidden;font-family:'Fredoka One',cursive;}
+#c{display:block;width:100vw;height:100vh;cursor:crosshair;}
+
+/* ===== OVERLAYS ===== */
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+background:radial-gradient(ellipse at 40% 30%,#12000e 0%,#000 70%);z-index:50;pointer-events:all;}
+.hidden{display:none!important;}
+
+/* ===== MAIN MENU ===== */
+#startScreen{flex-direction:row;align-items:stretch;gap:0;}
+.menu-left{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+padding:32px;border-right:1px solid var(--border);}
+.menu-right{width:360px;display:flex;flex-direction:column;padding:28px 24px;overflow-y:auto;gap:18px;}
+
+.title{font-family:'Creepster',cursive;font-size:clamp(2.8rem,7vw,5rem);color:var(--red);
+text-shadow:0 0 40px #ff003388,0 0 80px #ff003322,0 3px 0 #000;animation:flicker 4s infinite;text-align:center;line-height:1;}
+.title-sub{color:var(--gold);font-size:0.85rem;letter-spacing:4px;margin:4px 0 18px;text-shadow:0 0 8px #ff8800;}
+
+.dog-icon{font-size:4rem;animation:bounce 1s ease-in-out infinite alternate;margin-bottom:10px;filter:drop-shadow(0 0 12px #ff6600);}
+
+/* Mode cards */
+.mode-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px;}
+.mode-card{background:rgba(255,255,255,0.04);border:2px solid rgba(255,255,255,0.1);border-radius:12px;
+padding:10px 6px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;}
+.mode-card:hover{transform:translateY(-2px);}
+.mode-card.selected{border-color:var(--gold);background:rgba(255,200,68,0.08);box-shadow:0 0 18px rgba(255,200,68,0.2);}
+.mode-card.easy.selected{border-color:var(--green);background:rgba(68,255,136,0.08);}
+.mode-card.hard.selected{border-color:var(--red);background:rgba(255,34,68,0.1);}
+.mode-icon{font-size:1.6rem;margin-bottom:4px;}
+.mode-name{font-family:'Creepster',cursive;font-size:1.1rem;}
+.mode-card.easy .mode-name{color:var(--green);}
+.mode-card.normal .mode-name{color:var(--gold);}
+.mode-card.hard .mode-name{color:var(--red);}
+.mode-desc{font-size:0.62rem;color:#888;line-height:1.3;margin-top:3px;}
+
+/* Settings panel */
+.settings-section{border-top:1px solid var(--border);padding-top:14px;}
+.section-title{font-family:'Creepster',cursive;font-size:1.1rem;color:var(--red);margin-bottom:10px;letter-spacing:2px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;}
+.setting-label{color:#bbb;font-size:0.8rem;white-space:nowrap;}
+.setting-val{color:var(--gold);font-size:0.8rem;width:36px;text-align:right;flex-shrink:0;}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:rgba(255,255,255,0.1);
+border-radius:4px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;
+border-radius:50%;background:var(--gold);cursor:pointer;box-shadow:0 0 6px #ff880088;}
+input[type=range].red-slider::-webkit-slider-thumb{background:var(--red);box-shadow:0 0 6px #ff224488;}
+input[type=range].cyan-slider::-webkit-slider-thumb{background:var(--cyan);box-shadow:0 0 6px #44ddff88;}
+
+/* Controls hint */
+.controls-grid{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:0.72rem;}
+.key{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:4px;
+padding:1px 7px;color:#fff;font-family:'Fredoka One';font-size:0.7rem;text-align:center;width:fit-content;}
+.ctrl-desc{color:#888;align-self:center;}
+
+/* Scoreboard */
+.score-list{display:flex;flex-direction:column;gap:5px;max-height:160px;overflow-y:auto;}
+.score-entry{display:flex;align-items:center;gap:8px;padding:5px 10px;
+background:rgba(255,255,255,0.04);border-radius:8px;font-size:0.78rem;}
+.score-rank{color:var(--gold);width:18px;font-family:'Creepster',cursive;font-size:1rem;}
+.score-rank.first{color:#ffd700;font-size:1.1rem;}
+.score-rank.second{color:#c0c0c0;}
+.score-rank.third{color:#cd7f32;}
+.score-mode{font-size:0.65rem;padding:1px 6px;border-radius:8px;margin-left:auto;}
+.score-mode.easy{background:rgba(68,255,136,0.15);color:var(--green);}
+.score-mode.normal{background:rgba(255,204,68,0.15);color:var(--gold);}
+.score-mode.hard{background:rgba(255,34,68,0.15);color:var(--red);}
+.score-pts{color:var(--cyan);margin-left:4px;font-size:0.85rem;}
+.no-scores{color:#555;font-size:0.8rem;text-align:center;padding:12px;}
+
+/* Start button */
+.btn{background:linear-gradient(135deg,#cc1133,#880022);color:#fff;border:none;
+padding:14px 44px;font-family:'Creepster',cursive;font-size:2rem;border-radius:50px;
+cursor:pointer;box-shadow:0 0 30px #ff224466,0 4px 16px #0008;transition:all .2s;letter-spacing:2px;}
+.btn:hover{transform:scale(1.07);box-shadow:0 0 60px #ff2244aa,0 4px 16px #0008;}
+.btn:active{transform:scale(0.96);}
+.btn.green{background:linear-gradient(135deg,#22aa44,#116622);box-shadow:0 0 30px #44ff8844,0 4px 16px #0008;}
+.btn.green:hover{box-shadow:0 0 60px #44ff88aa;}
+.btn.small{font-size:1.2rem;padding:10px 28px;}
+
+/* ===== IN-GAME HUD ===== */
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10;}
+#hud{position:absolute;top:14px;left:18px;color:var(--gold);font-size:1.2rem;
+text-shadow:0 0 12px #ff8800,0 2px 4px #000;}
+#hud2{position:absolute;top:44px;left:18px;color:#ff9966;font-size:0.85rem;
+text-shadow:0 0 8px #ff6622,0 1px 3px #000;}
+
+/* Health hearts */
+#healthBar{position:absolute;top:14px;left:50%;transform:translateX(-50%);
+display:flex;gap:6px;align-items:center;}
+.heart{font-size:1.5rem;transition:all 0.3s;filter:drop-shadow(0 0 6px #ff0044);}
+.heart.empty{filter:grayscale(1) brightness(0.3);}
+.heart.hit{animation:heartHit 0.4s ease;}
+@keyframes heartHit{0%{transform:scale(1.6);}50%{transform:scale(0.8);}100%{transform:scale(1);}}
+
+/* Danger */
+#danger{position:absolute;top:14px;right:160px;font-size:1rem;color:#ff3344;
+text-shadow:0 0 10px red;text-align:right;}
+
+/* Minimap */
+#minimapWrap{position:absolute;top:14px;right:14px;}
+#minimapCanvas{width:150px;height:150px;border:2px solid rgba(255,80,80,0.4);border-radius:6px;
+box-shadow:0 0 16px rgba(255,0,0,0.3),inset 0 0 20px rgba(0,0,0,0.5);display:block;}
+#minimapLabel{color:rgba(255,100,100,0.5);font-size:0.6rem;text-align:center;letter-spacing:2px;margin-top:2px;}
+
+/* Sprint */
+#sprintBar{position:absolute;bottom:68px;left:50%;transform:translateX(-50%);width:210px;text-align:center;}
+#sprintLabel{color:var(--cyan);font-size:0.72rem;text-shadow:0 0 8px var(--cyan);margin-bottom:3px;letter-spacing:2px;}
+#sprintBg{width:210px;height:12px;background:rgba(0,0,0,0.6);border:1px solid rgba(68,221,255,0.3);border-radius:8px;overflow:hidden;}
+#sprintFill{height:100%;width:100%;background:linear-gradient(90deg,#0099cc,#44ddff);border-radius:8px;transition:width 0.06s;}
+#sprintExh{color:#ff6644;font-size:0.68rem;margin-top:2px;display:none;animation:flashText 0.4s infinite;}
+
+/* Crosshair */
+#xhair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+color:rgba(255,255,255,0.55);font-size:0;width:16px;height:16px;}
+#xhair::before,#xhair::after{content:'';position:absolute;background:rgba(255,255,255,0.55);}
+#xhair::before{width:2px;height:16px;left:7px;top:0;}
+#xhair::after{width:16px;height:2px;left:0;top:7px;}
+
+/* Score display */
+#scoreHud{position:absolute;bottom:90px;right:14px;text-align:right;color:#aaa;font-size:0.75rem;}
+#scoreHud span{color:var(--gold);}
+
+/* Warnings & toast */
+#warningMsg{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);
+font-family:'Creepster',cursive;font-size:clamp(1.4rem,5vw,3rem);
+text-shadow:0 0 30px currentColor;pointer-events:none;opacity:0;transition:opacity 0.3s;
+text-align:center;white-space:nowrap;}
+#toast{position:absolute;bottom:115px;left:50%;transform:translateX(-50%);
+font-family:'Creepster',cursive;font-size:1.2rem;color:#fff;text-shadow:0 0 16px currentColor;
+pointer-events:none;opacity:0;transition:opacity 0.3s;text-align:center;
+padding:6px 18px;background:rgba(0,0,0,0.65);border-radius:10px;border:1px solid rgba(255,255,255,0.1);}
+
+/* ===== FX LAYERS ===== */
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:5;
+background:radial-gradient(ellipse at 50% 50%,transparent 28%,rgba(0,0,0,0.9) 100%);}
+#bloodFlash{position:fixed;inset:0;pointer-events:none;z-index:6;background:rgba(255,0,30,0);transition:background .08s;}
+#scareFlash{position:fixed;inset:0;pointer-events:none;z-index:7;background:rgba(255,255,255,0);transition:background .12s;}
+#scanlines{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0.05;
+background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,1) 2px,rgba(0,0,0,1) 4px);}
+#brightnessLayer{position:fixed;inset:0;pointer-events:none;z-index:9;background:rgba(0,0,0,0);transition:background 0.5s;}
+#proximityRing{position:fixed;inset:0;pointer-events:none;z-index:3;}
+
+/* ===== JUMPSCARE ===== */
+#jumpscareContainer{position:fixed;inset:0;pointer-events:none;z-index:48;display:flex;
+align-items:center;justify-content:center;opacity:0;transition:opacity 0.08s;
+background:rgba(0,0,0,0);}
+#jumpscareImg{font-size:clamp(5rem,20vw,12rem);animation:jsShake 0.08s infinite;
+filter:drop-shadow(0 0 40px red);}
+@keyframes jsShake{
+0%{transform:translate(-5px,-4px) rotate(-2deg) scale(1.05);}
+25%{transform:translate(5px,4px) rotate(2deg) scale(1.1);}
+50%{transform:translate(-4px,5px) rotate(-1deg) scale(1.05);}
+75%{transform:translate(4px,-5px) rotate(1deg) scale(1.1);}
+100%{transform:translate(-5px,-4px) rotate(-2deg) scale(1.05);}
+}
+
+/* ===== PAUSE / ESC MENU ===== */
+#pauseScreen{background:rgba(0,0,0,0.88);}
+#pauseScreen .panel{background:var(--panel);border:1px solid var(--border);border-radius:20px;
+padding:32px 40px;min-width:380px;max-width:480px;display:flex;flex-direction:column;gap:18px;align-items:center;}
+#pauseScreen .panel h2{font-family:'Creepster',cursive;font-size:2.5rem;color:var(--red);
+text-shadow:0 0 20px #ff003366;letter-spacing:3px;}
+.pause-setting{width:100%;display:flex;align-items:center;gap:12px;}
+.pause-setting .setting-label{color:#bbb;font-size:0.85rem;width:110px;flex-shrink:0;}
+.pause-setting .setting-val{color:var(--gold);width:36px;text-align:right;font-size:0.85rem;}
+.pause-btns{display:flex;gap:12px;margin-top:6px;}
+
+/* ===== WIN / LOSE ===== */
+#winScreen,#loseScreen{gap:10px;}
+.result-title{font-family:'Creepster',cursive;font-size:clamp(2.2rem,8vw,4.5rem);
+text-align:center;text-shadow:0 0 30px currentColor;}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0;}
+.stat-box{background:rgba(255,255,255,0.05);border:1px solid rgba(255,200,100,0.15);
+border-radius:12px;padding:10px 14px;text-align:center;}
+.stat-box .val{font-size:1.8rem;color:var(--gold);display:block;text-shadow:0 0 10px #ff8800;}
+.stat-box .lbl{font-size:0.65rem;color:#666;letter-spacing:2px;text-transform:uppercase;}
+.result-msg{color:#888;font-size:0.9rem;margin-bottom:6px;text-align:center;}
+.result-score{font-family:'Creepster',cursive;font-size:1.6rem;color:var(--cyan);
+text-shadow:0 0 16px var(--cyan);margin-bottom:16px;}
+.result-rank{font-size:1rem;padding:6px 18px;border-radius:20px;margin-bottom:8px;}
+.result-rank.new-best{background:rgba(255,215,0,0.15);border:1px solid gold;color:gold;animation:pulse 1s infinite;}
+
+/* ===== ANIMATIONS ===== */
+@keyframes flicker{0%,100%{opacity:1;}91%{opacity:1;}93%{opacity:.3;}95%{opacity:1;}98%{opacity:.5;}99%{opacity:1;}}
+@keyframes bounce{from{transform:translateY(0) rotate(-6deg);}to{transform:translateY(-14px) rotate(6deg);}}
+@keyframes flashText{0%,100%{opacity:1;}50%{opacity:0;}}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.04);}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@keyframes heartbeat{0%,100%{transform:scale(1);}14%{transform:scale(1.3);}28%{transform:scale(1);}}
+
+/* Mobile */
+#mpad{position:fixed;bottom:20px;left:20px;display:none;z-index:20;pointer-events:all;}
+.dpad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px;gap:6px;}
+.dpad button{background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.22);
+border-radius:12px;color:#fff;font-size:1.4rem;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+#sprintBtn{position:fixed;bottom:20px;right:20px;width:72px;height:72px;display:none;
+background:rgba(0,180,255,0.2);border:2px solid rgba(0,180,255,0.45);border-radius:50%;
+color:var(--cyan);font-size:0.75rem;cursor:pointer;z-index:20;-webkit-tap-highlight-color:transparent;
+touch-action:manipulation;text-align:center;align-items:center;justify-content:center;flex-direction:column;}
+@media(max-width:768px){#mpad{display:block;}#sprintBtn{display:flex;}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="scanlines"></div>
+<div id="vignette"></div>
+<div id="bloodFlash"></div>
+<div id="scareFlash"></div>
+<div id="brightnessLayer"></div>
+<div id="proximityRing"></div>
+<div id="jumpscareContainer"><div id="jumpscareImg">👵</div></div>
+
+<!-- ===== HUD ===== -->
+<div id="ui">
+<div id="hud">🦴 <span id="boneCount">0</span>/<span id="boneTotal">0</span>&nbsp;&nbsp;<span id="doorHint" style="color:#44ff88;display:none;animation:pulse 0.7s infinite">🚪 ESCAPE!</span></div>
+<div id="hud2">🌭 <span id="wienerCount">0</span>&nbsp; 🔑 <span id="keyCount">0</span>/3&nbsp; 💊 <span id="pillCount">0</span>&nbsp; ⭐ <span id="starCount">0</span></div>
+<div id="healthBar"></div>
+<div id="danger"></div>
+<div id="minimapWrap"><canvas id="minimapCanvas" width="150" height="150"></canvas><div id="minimapLabel">RADAR</div></div>
+<div id="sprintBar">
+<div id="sprintLabel">⚡ SPRINT</div>
+<div id="sprintBg"><div id="sprintFill"></div></div>
+<div id="sprintExh">EXHAUSTED!</div>
+</div>
+<div id="scoreHud">SCORE: <span id="scoreDisp">0</span><br>MULT: <span id="multDisp">x1</span></div>
+<div id="xhair"></div>
+<div id="warningMsg"></div>
+<div id="toast"></div>
+</div>
+
+<!-- ===== MAIN MENU ===== -->
+<div class="overlay" id="startScreen">
+<div class="menu-left">
+<div class="dog-icon">🌭</div>
+<div class="title">Granny's<br>Wiener<br>Escape</div>
+<div class="title-sub">3D DELUXE EDITION</div>
+<div class="mode-grid" style="margin-bottom:20px;">
+<div class="mode-card easy" data-mode="easy" onclick="selectMode('easy',this)">
+<div class="mode-icon">🐾</div><div class="mode-name">EASY</div>
+<div class="mode-desc">Slow granny, more health, extra sprint</div>
+</div>
+<div class="mode-card normal selected" data-mode="normal" onclick="selectMode('normal',this)">
+<div class="mode-icon">🌭</div><div class="mode-name">NORMAL</div>
+<div class="mode-desc">Classic chaos, 3 hearts, fair speed</div>
+</div>
+<div class="mode-card hard" data-mode="hard" onclick="selectMode('hard',this)">
+<div class="mode-icon">💀</div><div class="mode-name">HARD</div>
+<div class="mode-desc">1 hit death, fast granny, dark map</div>
+</div>
+</div>
+<button class="btn" id="startBtn">🌭 START RUNNING! 🌭</button>
+<div style="color:#555;font-size:0.7rem;margin-top:14px;letter-spacing:2px;">ESC IN-GAME FOR PAUSE & SETTINGS</div>
+</div>
+
+<div class="menu-right">
+<!-- SETTINGS -->
+<div>
+<div class="section-title">⚙️ SETTINGS</div>
+<div class="setting-row">
+<span class="setting-label">FOV</span>
+<input type="range" min="60" max="110" value="75" id="set_fov" class="red-slider" oninput="updateSetting('fov',this)">
+<span class="setting-val" id="val_fov">75</span>
+</div>
+<div class="setting-row">
+<span class="setting-label">Brightness</span>
+<input type="range" min="0" max="100" value="50" id="set_bright" oninput="updateSetting('bright',this)">
+<span class="setting-val" id="val_bright">50</span>
+</div>
+<div class="setting-row">
+<span class="setting-label">Sensitivity</span>
+<input type="range" min="1" max="10" value="4" id="set_sens" class="cyan-slider" oninput="updateSetting('sens',this)">
+<span class="setting-val" id="val_sens">4</span>
+</div>
+<div class="setting-row">
+<span class="setting-label">Music Vol</span>
+<input type="range" min="0" max="100" value="60" id="set_vol" oninput="updateSetting('vol',this)">
+<span class="setting-val" id="val_vol">60</span>
+</div>
+</div>
+
+<!-- CONTROLS -->
+<div class="settings-section">
+<div class="section-title">🎮 CONTROLS</div>
+<div class="controls-grid">
+<span class="key">WASD</span><span class="ctrl-desc">Move</span>
+<span class="key">Mouse</span><span class="ctrl-desc">Look around</span>
+<span class="key">Shift</span><span class="ctrl-desc">Sprint</span>
+<span class="key">Click</span><span class="ctrl-desc">Lock mouse</span>
+<span class="key">ESC</span><span class="ctrl-desc">Pause menu</span>
+</div>
+</div>
+
+<!-- SCOREBOARD -->
+<div class="settings-section">
+<div class="section-title">🏆 LEADERBOARD</div>
+<div class="score-list" id="scoreList"><div class="no-scores">No runs yet. Be the first!</div></div>
+</div>
+</div>
+</div>
+
+<!-- ===== PAUSE SCREEN ===== -->
+<div class="overlay hidden" id="pauseScreen">
+<div class="panel">
+<h2>⏸ PAUSED</h2>
+<div class="pause-setting">
+<span class="setting-label">FOV</span>
+<input type="range" min="60" max="110" value="75" id="p_fov" class="red-slider" style="flex:1" oninput="updateSetting('fov',this)">
+<span class="setting-val" id="pval_fov">75</span>
+</div>
+<div class="pause-setting">
+<span class="setting-label">Brightness</span>
+<input type="range" min="0" max="100" value="50" id="p_bright" style="flex:1" oninput="updateSetting('bright',this)">
+<span class="setting-val" id="pval_bright">50</span>
+</div>
+<div class="pause-setting">
+<span class="setting-label">Sensitivity</span>
+<input type="range" min="0" max="100" value="40" id="p_sens" class="cyan-slider" style="flex:1" oninput="updateSetting('sens',this)">
+<span class="setting-val" id="pval_sens">4</span>
+</div>
+<div class="pause-btns">
+<button class="btn small" onclick="resumeGame()">▶ RESUME</button>
+<button class="btn small" onclick="quitToMenu()" style="background:linear-gradient(135deg,#334,#223);">🏠 MENU</button>
+</div>
+</div>
+</div>
+
+<!-- ===== LOSE SCREEN ===== -->
+<div class="overlay hidden" id="loseScreen">
+<div class="result-title" style="color:#ff2244;">CAUGHT BY GRANNY!</div>
+<div style="font-size:3rem;margin:4px 0;filter:drop-shadow(0 0 12px red)">🧶</div>
+<div class="stats-grid" id="loseStats"></div>
+<div class="result-msg" id="loseMsg"></div>
+<div class="result-score" id="losePts"></div>
+<div style="display:flex;gap:14px;">
+<button class="btn small" id="retryBtn">🔁 Try Again</button>
+<button class="btn small" onclick="quitToMenu()" style="background:linear-gradient(135deg,#334,#223);">🏠 Menu</button>
+</div>
+</div>
+
+<!-- ===== WIN SCREEN ===== -->
+<div class="overlay hidden" id="winScreen">
+<div class="result-title" style="color:#44ff88;">YOU ESCAPED! 🏆</div>
+<div style="font-size:3rem;margin:4px 0;filter:drop-shadow(0 0 12px #44ff88)">🐕‍🦺</div>
+<div class="stats-grid" id="winStats"></div>
+<div class="result-rank hidden" id="newBestBadge">⭐ NEW BEST SCORE! ⭐</div>
+<div class="result-score" id="winPts"></div>
+<div style="display:flex;gap:14px;">
+<button class="btn small green" id="playAgainBtn">🏆 Play Again</button>
+<button class="btn small" onclick="quitToMenu()" style="background:linear-gradient(135deg,#334,#223);">🏠 Menu</button>
+</div>
+</div>
+
+<!-- Mobile -->
+<div id="mpad"><div class="dpad">
+<div></div><button id="mu">▲</button><div></div>
+<button id="ml">◀</button><button id="md">▼</button><button id="mr">▶</button>
+</div></div>
+<button id="sprintBtn">⚡<br>SPRINT</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ======================================================
+// SETTINGS STATE
+// ======================================================
+const settings = { fov:75, bright:50, sens:4, vol:60 };
+let selectedMode = 'normal';
+
+function selectMode(mode, el){
+selectedMode=mode;
+document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));
+el.classList.add('selected');
+}
+
+function updateSetting(key, el){
+const v = parseInt(el.value);
+settings[key] = key==='sens' ? v : v;
+// sync both menu and pause sliders
+['set_','p_'].forEach(pre=>{
+const s=document.getElementById(pre+key);
+if(s) s.value=el.value;
+});
+['val_','pval_'].forEach(pre=>{
+const s=document.getElementById(pre+key);
+if(s) s.textContent=key==='sens'?v:v;
+});
+applySettings();
+}
+
+function applySettings(){
+// Brightness: 0=dark, 100=bright
+const darkAmount = (100-settings.bright)/100 * 0.6; // max darken 0.6
+document.getElementById('brightnessLayer').style.background=`rgba(0,0,0,${darkAmount})`;
+if(camera) { camera.fov=settings.fov; camera.updateProjectionMatrix(); }
+}
+
+// ======================================================
+// THREE.JS SETUP
+// ======================================================
+const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x000000);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,120);
+
+function onResize(){
+renderer.setSize(innerWidth,innerHeight);
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',onResize); onResize();
+
+// ======================================================
+// GAME CONSTANTS per mode
+// ======================================================
+const MODES = {
+easy: { grannySpeed:1.8, grannyDetect:0.12, maxHp:3, staminaDrain:18, fogDensity:0.06, mapScale:1, bonusScore:1.0 },
+normal:{ grannySpeed:2.5, grannyDetect:0.18, maxHp:3, staminaDrain:24, fogDensity:0.09, mapScale:1, bonusScore:1.5 },
+hard: { grannySpeed:3.6, grannyDetect:0.26, maxHp:1, staminaDrain:30, fogDensity:0.14, mapScale:1, bonusScore:3.0 }
+};
+
+const CELL=3, MAP_W=26, MAP_H=26;
+
+// ======================================================
+// GAME STATE
+// ======================================================
+let gameActive=false, gamePaused=false;
+let playerHp=3, maxHp=3, invincTimer=0;
+let bonesCollected=0, totalBones=0;
+let wienersSaved=0, keyCount=0, pillCount=0, starCount=0;
+let doorOpen=false;
+let score=0, scoreMultiplier=1;
+let gameStartTime=0;
+let sprintStamina=100, sprintExhausted=false, isSprinting=false;
+let flashIntensity=0, bobTime=0, footstepTimer=0;
+let animId=null;
+let grannyPath=[], grannyNextCell=null, grannyPathTimer=0;
+let grannySpeed=2.5, grannyBaseSpeed=2.5;
+let grannyScare=false, grannyScareTimer=0, grannyFrozen=false, grannyFrozenTimer=0;
+let grannyAngryTimer=0, blinkTimer=1.5, eyeOpen=true;
+let warningTimer=0, toastTimer=0, toastQueue=[];
+let spawnTimer=8, spawnedItems=[];
+let boneMeshes=[], wienerMeshes=[], ghostMeshes=[], candleMeshes=[];
+let collectibleMeshes=[]; // keys, pills, stars
+let decorMeshes=[]; // furniture, barrels, etc
+let doorMesh=null, grannyEyeMeshes=[], granny3d=null;
+let grannyLight3d=null, grannyAngryLight=false;
+let flashlight3d=null, playerFlashlightTarget=null;
+let grid=[], wallMeshes=[];
+let playerPos=new THREE.Vector3(), grannyPos=new THREE.Vector3();
+const playerHeight=0.65;
+let yaw=0, pitch=0;
+const clock=new THREE.Clock();
+
+// Ghost state
+const GHOST_MODES = ['wander','chase','flee','patrol'];
+
+// ======================================================
+// INPUT
+// ======================================================
+const keys={};
+const mob={w:false,s:false,a:false,d:false,sprint:false};
+document.addEventListener('keydown',e=>{
+keys[e.code]=true;
+if(e.code==='Escape'&&gameActive){ e.preventDefault(); gamePaused?resumeGame():pauseGame(); }
+if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+});
+document.addEventListener('keyup',e=>{ keys[e.code]=false; });
+
+['mu','md','ml','mr'].forEach((id,i)=>{
+const dirs=['w','s','a','d']; const el=document.getElementById(id); if(!el)return;
+el.addEventListener('touchstart',e=>{e.preventDefault();mob[dirs[i]]=true;},{passive:false});
+el.addEventListener('touchend',e=>{e.preventDefault();mob[dirs[i]]=false;},{passive:false});
+el.addEventListener('mousedown',()=>mob[dirs[i]]=true);
+document.addEventListener('mouseup',()=>mob[dirs[i]]=false);
+});
+const sprintBtnEl=document.getElementById('sprintBtn');
+sprintBtnEl.addEventListener('touchstart',e=>{e.preventDefault();mob.sprint=true;},{passive:false});
+sprintBtnEl.addEventListener('touchend',e=>{e.preventDefault();mob.sprint=false;},{passive:false});
+sprintBtnEl.addEventListener('mousedown',()=>mob.sprint=true);
+document.addEventListener('mouseup',()=>mob.sprint=false);
+
+const canvas3d=document.getElementById('c');
+canvas3d.addEventListener('click',()=>{ if(gameActive&&!gamePaused) canvas3d.requestPointerLock(); });
+document.addEventListener('mousemove',e=>{
+if(document.pointerLockElement===canvas3d&&gameActive&&!gamePaused){
+const sens = settings.sens * 0.0005;
+yaw -= e.movementX * sens;
+pitch -= e.movementY * sens;
+pitch=Math.max(-Math.PI/2.8,Math.min(Math.PI/2.8,pitch));
+}
+});
+
+// ======================================================
+// AUDIO
+// ======================================================
+let audioCtx=null;
+function getACtx(){ if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function tone(freq,type,dur,vol,delay=0,detune=0){
+try{
+const ctx=getACtx(); const o=ctx.createOscillator(); const g=ctx.createGain();
+o.connect(g); g.connect(ctx.destination);
+o.type=type; o.frequency.value=freq; if(detune) o.detune.value=detune;
+const t=ctx.currentTime+delay;
+g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+o.start(t); o.stop(t+dur);
+}catch(e){}
+}
+const vol=()=>settings.vol/100;
+function sfxBone(){ tone(660,'triangle',0.12,0.2*vol()); setTimeout(()=>tone(1000,'triangle',0.1,0.15*vol()),80); }
+function sfxWiener(){ [440,554,659,880,1100].forEach((f,i)=>tone(f,'sine',0.14,0.18*vol(),i*0.07)); }
+function sfxKey(){ [330,440,660].forEach((f,i)=>tone(f,'square',0.1,0.12*vol(),i*0.06)); }
+function sfxPill(){ tone(800,'sine',0.15,0.2*vol()); tone(1200,'sine',0.15,0.15*vol(),0.05); }
+function sfxJump(){ tone(120,'sawtooth',0.7,0.45*vol()); tone(220,'sawtooth',0.35,0.3*vol(),0.08); tone(60,'square',0.5,0.3*vol(),0); }
+function sfxHurt(){ tone(180,'sawtooth',0.25,0.4*vol()); tone(90,'square',0.3,0.3*vol(),0.05); }
+function sfxFootstep(s){ tone(s?190:145,'sine',0.05,0.04*vol()); }
+
+// ======================================================
+// MATERIALS
+// ======================================================
+const M={
+floor: new THREE.MeshLambertMaterial({color:0x160a10}),
+floor2: new THREE.MeshLambertMaterial({color:0x1a0d14}),
+wall: new THREE.MeshLambertMaterial({color:0x3d1e2e}),
+wall2: new THREE.MeshLambertMaterial({color:0x2a1322}),
+wall3: new THREE.MeshLambertMaterial({color:0x4a2030}),
+ceil: new THREE.MeshLambertMaterial({color:0x0e0609}),
+furn: new THREE.MeshLambertMaterial({color:0x4a2234}),
+furn2: new THREE.MeshLambertMaterial({color:0x3a1a28}),
+bone: new THREE.MeshLambertMaterial({color:0xf5ead0,emissive:0xffcc44,emissiveIntensity:0.8}),
+door: new THREE.MeshLambertMaterial({color:0x553322}),
+doorOpen:new THREE.MeshLambertMaterial({color:0x22aa44,emissive:0x44ff88,emissiveIntensity:1.5}),
+grannyB:new THREE.MeshLambertMaterial({color:0x5a3060}),
+grannyH:new THREE.MeshLambertMaterial({color:0xe8c9a0}),
+grannyW:new THREE.MeshLambertMaterial({color:0xcccccc}),
+eyeRed: new THREE.MeshLambertMaterial({color:0xff0000,emissive:0xff2200,emissiveIntensity:3}),
+needle: new THREE.MeshLambertMaterial({color:0xffcc44,emissive:0xffaa00,emissiveIntensity:1.2}),
+wiener: new THREE.MeshLambertMaterial({color:0xcc5522,emissive:0xff7733,emissiveIntensity:0.6}),
+wienerB:new THREE.MeshLambertMaterial({color:0xe8b090}),
+nose: new THREE.MeshLambertMaterial({color:0x111111}),
+dark: new THREE.MeshLambertMaterial({color:0x8b4513}),
+flame: new THREE.MeshLambertMaterial({color:0xffaa00,emissive:0xff6600,emissiveIntensity:3}),
+ghost: new THREE.MeshLambertMaterial({color:0xaaddff,emissive:0x8888ff,emissiveIntensity:1,transparent:true,opacity:0.35}),
+ghostB: new THREE.MeshLambertMaterial({color:0xff88aa,emissive:0xff4488,emissiveIntensity:1,transparent:true,opacity:0.35}),
+blood: new THREE.MeshLambertMaterial({color:0x660000,emissive:0x220000,emissiveIntensity:0.4}),
+speed: new THREE.MeshLambertMaterial({color:0x00ffff,emissive:0x00ccff,emissiveIntensity:1.5,transparent:true,opacity:0.9}),
+star: new THREE.MeshLambertMaterial({color:0xffff00,emissive:0xffff00,emissiveIntensity:2}),
+key: new THREE.MeshLambertMaterial({color:0xffd700,emissive:0xffaa00,emissiveIntensity:1}),
+pill: new THREE.MeshLambertMaterial({color:0xff44aa,emissive:0xff2288,emissiveIntensity:1.2}),
+freeze: new THREE.MeshLambertMaterial({color:0x88eeff,emissive:0x44ccff,emissiveIntensity:1.5,transparent:true,opacity:0.9}),
+barrel: new THREE.MeshLambertMaterial({color:0x5a3a1a}),
+barrel2:new THREE.MeshLambertMaterial({color:0x3a2010}),
+book: new THREE.MeshLambertMaterial({color:0x8b1a1a}),
+book2: new THREE.MeshLambertMaterial({color:0x1a4a8b}),
+table: new THREE.MeshLambertMaterial({color:0x6b3a1a}),
+chair: new THREE.MeshLambertMaterial({color:0x4a2a10}),
+rug: new THREE.MeshLambertMaterial({color:0x8b2222}),
+web: new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.12}),
+mirror: new THREE.MeshLambertMaterial({color:0x88aacc,emissive:0x224466,emissiveIntensity:0.3,transparent:true,opacity:0.7}),
+picture:new THREE.MeshLambertMaterial({color:0x884422,emissive:0x220800,emissiveIntensity:0.2}),
+vase: new THREE.MeshLambertMaterial({color:0x336644,emissive:0x112233,emissiveIntensity:0.2}),
+coffin: new THREE.MeshLambertMaterial({color:0x2a1a0a}),
+};
+const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const S=(r,s=8)=>new THREE.SphereGeometry(r,s,s);
+const C=(rt,rb,h,s=8)=>new THREE.CylinderGeometry(rt,rb,h,s);
+const T=(r,t,rs=6,ts=20)=>new THREE.TorusGeometry(r,t,rs,ts);
+
+// ======================================================
+// HELPERS
+// ======================================================
+function mkMesh(geo,mat,px,py,pz,rx=0,ry=0,rz=0,shadow=true){
+const m=new THREE.Mesh(geo,mat);
+m.position.set(px,py,pz); m.rotation.set(rx,ry,rz);
+if(shadow){m.castShadow=true; m.receiveShadow=true;}
+scene.add(m); return m;
+}
+
+// ======================================================
+// SCENE CLEAR
+// ======================================================
+function clearScene(){
+const toRemove=[]; scene.traverse(o=>{if(o!==scene)toRemove.push(o);});
+toRemove.forEach(o=>scene.remove(o));
+wallMeshes=[]; boneMeshes=[]; grannyEyeMeshes=[];
+wienerMeshes=[]; candleMeshes=[]; spawnedItems=[];
+ghostMeshes=[]; collectibleMeshes=[]; decorMeshes=[];
+grannyPath=[]; grannyNextCell=null;
+}
+
+// ======================================================
+// BUILD MAP
+// ======================================================
+function buildMap(mode){
+clearScene();
+const cfg=MODES[mode];
+scene.fog=new THREE.FogExp2(0x08000a,cfg.fogDensity);
+
+// Generate grid
+grid=[];
+for(let r=0;r<MAP_H;r++){ grid[r]=[]; for(let c=0;c<MAP_W;c++) grid[r][c]=(r===0||r===MAP_H-1||c===0||c===MAP_W-1)?1:0; }
+
+// Room-based layout — carve rooms and corridors
+function carveRoom(r1,c1,r2,c2){ for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++) if(r>0&&r<MAP_H-1&&c>0&&c<MAP_W-1) grid[r][c]=0; }
+function addWallSegment(r,c,len,horiz){
+for(let i=0;i<len;i++){
+const nr=horiz?r:r+i, nc=horiz?c+i:c;
+if(nr>0&&nr<MAP_H-1&&nc>0&&nc<MAP_W-1) grid[nr][nc]=1;
+}
+}
+// Start open
+carveRoom(1,1,MAP_H-2,MAP_W-2);
+// Add random wall chunks
+for(let i=0;i<60;i++){
+const r=2+Math.floor(Math.random()*(MAP_H-5));
+const c=2+Math.floor(Math.random()*(MAP_W-5));
+const len=2+Math.floor(Math.random()*5);
+const horiz=Math.random()>0.5;
+// Leave a gap so player doesn't get trapped
+addWallSegment(r,c,len,horiz);
+}
+// Some L-shapes
+for(let i=0;i<12;i++){
+const r=3+Math.floor(Math.random()*(MAP_H-6)), c=3+Math.floor(Math.random()*(MAP_W-6));
+addWallSegment(r,c,3,true); addWallSegment(r,c,3,false);
+}
+
+const free=[];
+for(let r=0;r<MAP_H;r++) for(let c=0;c<MAP_W;c++) if(grid[r][c]===0) free.push({r,c});
+const shuffle=arr=>{for(let i=arr.length-1;i>0;i--){const j=0|Math.random()*(i+1);[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;};
+shuffle(free);
+
+const pCell=free[0];
+// Clear spawn
+for(let dr=-2;dr<=2;dr++) for(let dc=-2;dc<=2;dc++){const nr=pCell.r+dr,nc=pCell.c+dc;if(nr>0&&nr<MAP_H-1&&nc>0&&nc<MAP_W-1)grid[nr][nc]=0;}
+
+// Rebuild free after clearing spawn
+const freeList=[];
+for(let r=0;r<MAP_H;r++) for(let c=0;c<MAP_W;c++) if(grid[r][c]===0) freeList.push({r,c});
+shuffle(freeList);
+
+const farFree=freeList.filter(f=>Math.abs(f.r-pCell.r)+Math.abs(f.c-pCell.c)>14);
+const gCell=farFree.length>0?farFree[0]:freeList[freeList.length-1];
+
+playerPos.set(pCell.c*CELL,playerHeight,pCell.r*CELL);
+camera.position.copy(playerPos);
+grannyPos.set(gCell.c*CELL,0,gCell.r*CELL);
+
+totalBones=12; bonesCollected=0; wienersSaved=0; keyCount=0; pillCount=0; starCount=0;
+doorOpen=false; score=0; scoreMultiplier=1;
+updateHud();
+
+const others=freeList.filter(f=>(f.r!==pCell.r||f.c!==pCell.c)&&(f.r!==gCell.r||f.c!==gCell.c));
+shuffle(others);
+const boneSpots=others.slice(0,totalBones);
+const wienerSpots=others.slice(totalBones,totalBones+6);
+const keySpots=others.slice(totalBones+6,totalBones+9);
+const pillSpots=others.slice(totalBones+9,totalBones+13);
+const starSpots=others.slice(totalBones+13,totalBones+16);
+const ghostSpots=others.slice(totalBones+16,totalBones+22);
+const decorSpots=others.slice(totalBones+22);
+const doorCell=farFree.length>2?farFree[farFree.length-1]:others[others.length-1];
+
+const halfW=MAP_W*CELL/2, halfH=MAP_H*CELL/2;
+
+// ---- FLOOR ----
+for(let r=0;r<MAP_H;r++) for(let c=0;c<MAP_W;c++){
+if(grid[r][c]!==0) continue;
+const mat=(r+c)%2===0?M.floor:M.floor2;
+const fm=new THREE.Mesh(B(CELL,0.05,CELL),mat);
+fm.position.set(c*CELL,0,r*CELL); fm.receiveShadow=true; scene.add(fm);
+}
+// Rugs
+for(let i=0;i<8;i++){
+const s=decorSpots[i%decorSpots.length];
+if(!s)continue;
+const rug=new THREE.Mesh(B(CELL*1.4,0.04,CELL),M.rug);
+rug.position.set(s.c*CELL,0.02,s.r*CELL); rug.rotation.y=Math.random()*Math.PI*0.5; scene.add(rug);
+}
+
+// ---- CEILING ----
+const ceil=new THREE.Mesh(B(MAP_W*CELL,0.1,MAP_H*CELL),M.ceil);
+ceil.position.set(halfW-CELL/2,2.8,halfH-CELL/2); scene.add(ceil);
+
+// ---- WALLS ----
+const wallMats=[M.wall,M.wall2,M.wall3];
+for(let r=0;r<MAP_H;r++) for(let c=0;c<MAP_W;c++){
+if(grid[r][c]!==1) continue;
+const isEdge=(r===0||r===MAP_H-1||c===0||c===MAP_W-1);
+const mat=wallMats[Math.floor(Math.random()*wallMats.length)];
+const h=isEdge?2.8:2.0;
+const wm=new THREE.Mesh(B(CELL,h,CELL),mat);
+wm.position.set(c*CELL,h/2,r*CELL); wm.castShadow=true; wm.receiveShadow=true;
+scene.add(wm); wallMeshes.push({mesh:wm,c,r,h});
+
+// Blood on walls
+if(Math.random()<0.06&&isEdge){
+for(let s=0;s<1+Math.floor(Math.random()*2);s++){
+const splat=new THREE.Mesh(new THREE.CircleGeometry(0.1+Math.random()*0.18,7),M.blood);
+splat.position.set(c*CELL+(Math.random()-0.5)*0.2,0.5+Math.random()*1.4,r*CELL+(Math.random()-0.5)*0.2);
+splat.rotation.y=Math.random()*Math.PI*2; scene.add(splat);
+}
+}
+// Cobwebs on interior walls
+if(Math.random()<0.06&&!isEdge){
+const web=new THREE.Mesh(B(0.7,0.7,0.01),M.web);
+web.position.set(c*CELL,2.0+Math.random()*0.3,r*CELL+(CELL/2-0.01));
+scene.add(web);
+}
+// Wall pictures/mirrors
+if(Math.random()<0.05&&isEdge){
+const picture=new THREE.Mesh(B(0.5,0.7,0.05),Math.random()>0.5?M.picture:M.mirror);
+picture.position.set(c*CELL,1.4,r*CELL+(CELL/2-0.05));
+scene.add(picture);
+// Frame
+const frame=new THREE.Mesh(B(0.6,0.8,0.04),M.furn);
+frame.position.set(c*CELL,1.4,r*CELL+(CELL/2-0.06));
+scene.add(frame);
+}
+}
+
+// ---- DOOR ----
+{
+const dm=new THREE.Mesh(B(CELL*0.8,2.4,0.2),M.door);
+dm.position.set(doorCell.c*CELL,1.2,doorCell.r*CELL); dm.castShadow=true; scene.add(dm);
+const frame=new THREE.Mesh(B(CELL*0.9,2.6,0.12),new THREE.MeshLambertMaterial({color:0x2a1008}));
+frame.position.set(doorCell.c*CELL,1.3,doorCell.r*CELL-0.08); scene.add(frame);
+doorMesh={mesh:dm,c:doorCell.c,r:doorCell.r};
+}
+
+// ---- BONES ----
+boneSpots.forEach(spot=>{
+const g=new THREE.Group();
+const shaft=new THREE.Mesh(C(0.055,0.055,0.5,8),M.bone); shaft.rotation.z=Math.PI/2; g.add(shaft);
+[-0.25,0.25].forEach(x=>{ const k=new THREE.Mesh(S(0.1,6),M.bone); k.position.set(x,0,0); g.add(k); });
+g.position.set(spot.c*CELL,0.5,spot.r*CELL);
+g.add(ptLight(0xffcc44,0.9,3.5,0,0.3,0));
+scene.add(g); boneMeshes.push({group:g,c:spot.c,r:spot.r,collected:false});
+});
+
+// ---- WIENER DOGS ----
+wienerSpots.forEach(spot=>{
+const g=buildWienerDog();
+g.position.set(spot.c*CELL,0.2,spot.r*CELL);
+g.add(ptLight(0xff8844,1.2,3,0,0.5,0));
+scene.add(g); wienerMeshes.push({group:g,c:spot.c,r:spot.r,saved:false});
+});
+
+// ---- KEYS (open door without all bones!) ----
+keySpots.forEach(spot=>{
+const g=buildKey();
+g.position.set(spot.c*CELL,0.6,spot.r*CELL);
+g.add(ptLight(0xffd700,1.2,3,0,0.3,0));
+scene.add(g); collectibleMeshes.push({group:g,c:spot.c,r:spot.r,type:'key',collected:false});
+});
+
+// ---- PILLS (heal 1 hp) ----
+pillSpots.forEach(spot=>{
+const g=buildPill();
+g.position.set(spot.c*CELL,0.55,spot.r*CELL);
+g.add(ptLight(0xff44aa,1.0,3,0,0.3,0));
+scene.add(g); collectibleMeshes.push({group:g,c:spot.c,r:spot.r,type:'pill',collected:false});
+});
+
+// ---- SCARE STARS (existing) ----
+starSpots.forEach(spot=>{
+const g=buildStar();
+g.position.set(spot.c*CELL,0.6,spot.r*CELL);
+g.add(ptLight(0xffff44,1.0,3,0,0.3,0));
+scene.add(g); collectibleMeshes.push({group:g,c:spot.c,r:spot.r,type:'scare',collected:false});
+});
+
+// ---- CANDLES ----
+for(let i=0;i<14;i++){
+const spot=freeList[Math.floor(Math.random()*freeList.length)];
+const cg=new THREE.Group();
+const stick=new THREE.Mesh(C(0.05,0.06,0.38,8),new THREE.MeshLambertMaterial({color:0xffeedd}));
+stick.position.y=0.19; cg.add(stick);
+const flame=new THREE.Mesh(S(0.07,6),M.flame); flame.position.y=0.44; cg.add(flame);
+const cl=new THREE.PointLight(0xff8833,0.9+Math.random()*0.4,5); cl.position.y=0.44; cg.add(cl);
+cg.position.set(spot.c*CELL+(Math.random()-0.5)*0.6,0,spot.r*CELL+(Math.random()-0.5)*0.6);
+scene.add(cg); candleMeshes.push({group:cg,light:cl,base:cl.intensity});
+}
+
+// ---- GHOSTS (various types) ----
+ghostSpots.forEach((spot,i)=>{
+const angry=i<2;
+const g=buildGhost(angry);
+g.position.set(spot.c*CELL,1.5+Math.random()*0.5,spot.r*CELL);
+g.userData={
+floatOffset:Math.random()*Math.PI*2,
+floatSpeed:0.3+Math.random()*0.35,
+driftAngle:Math.random()*Math.PI*2,
+driftSpeed:0.3+Math.random()*0.3,
+mode:GHOST_MODES[Math.floor(Math.random()*GHOST_MODES.length)],
+modeTimer:3+Math.random()*4,
+angry,
+screamTimer:0,
+chaseRange: angry?6:12,
+patrolPath:[],
+patrolIdx:0,
+};
+scene.add(g); ghostMeshes.push(g);
+});
+
+// ---- DECORATIONS ----
+buildDecorations(freeList, decorSpots);
+
+// ---- GRANNY ----
+granny3d=buildGranny();
+granny3d.position.copy(grannyPos);
+scene.add(granny3d);
+
+// ---- LIGHTS ----
+scene.add(new THREE.AmbientLight(0x110008,0.5));
+grannyLight3d=new THREE.PointLight(0xff0000,2.2,9);
+grannyLight3d.position.set(0,2,0);
+granny3d.add(grannyLight3d);
+
+flashlight3d=new THREE.SpotLight(0xfff8e8,4.5,24,Math.PI/5.5,0.28,0.9);
+flashlight3d.castShadow=false;
+playerFlashlightTarget=new THREE.Object3D();
+playerFlashlightTarget.position.set(0,0,-10);
+camera.add(flashlight3d);
+camera.add(playerFlashlightTarget);
+flashlight3d.target=playerFlashlightTarget;
+camera.add(new THREE.PointLight(0x553333,0.5,3.5));
+scene.add(camera);
+
+// State
+sprintStamina=100; sprintExhausted=false; isSprinting=false;
+grannyScare=false; grannyScareTimer=0; grannyFrozen=false; grannyFrozenTimer=0;
+blinkTimer=1.8; eyeOpen=true; grannyAngryTimer=0;
+invincTimer=0; flashIntensity=0; bobTime=0; footstepTimer=0;
+spawnTimer=9; spawnedItems=[]; toastQueue=[]; warningTimer=0; toastTimer=0;
+yaw=Math.random()*Math.PI*2;
+gameStartTime=Date.now();
+drawMinimap();
+document.getElementById('doorHint').style.display='none';
+}
+
+function ptLight(color,intensity,dist,x=0,y=0,z=0){
+const l=new THREE.PointLight(color,intensity,dist);
+l.position.set(x,y,z); return l;
+}
+
+// ======================================================
+// DECORATIONS
+// ======================================================
+function buildDecorations(freeList, spots){
+const place=(spot,geo,mat,dy=0,ry=0,sx=1,sy=1,sz=1)=>{
+if(!spot)return;
+const m=new THREE.Mesh(geo,mat);
+m.position.set(spot.c*CELL+(Math.random()-0.5)*0.5,dy,spot.r*CELL+(Math.random()-0.5)*0.5);
+m.rotation.y=ry; m.scale.set(sx,sy,sz); m.castShadow=true; scene.add(m); decorMeshes.push(m);
+};
+
+for(let i=0;i<spots.length&&i<80;i++){
+const s=spots[i];
+const t=Math.floor(Math.random()*14);
+switch(t){
+case 0: { // barrel
+place(s,C(0.3,0.3,0.7,8),M.barrel,0.35,0);
+// barrel hoops
+const h1=new THREE.Mesh(T(0.31,0.03,6,12),M.furn); h1.position.set(s.c*CELL,0.2,s.r*CELL); h1.rotation.x=Math.PI/2; scene.add(h1);
+const h2=new THREE.Mesh(T(0.31,0.03,6,12),M.furn); h2.position.set(s.c*CELL,0.5,s.r*CELL); h2.rotation.x=Math.PI/2; scene.add(h2);
+break; }
+case 1: { // table
+place(s,B(0.9,0.08,0.6),M.table,0.72,Math.random()*Math.PI);
+// legs
+[[-0.35,-0.24],[0.35,-0.24],[-0.35,0.24],[0.35,0.24]].forEach(([lx,lz])=>{
+const leg=new THREE.Mesh(C(0.04,0.04,0.72,4),M.table); leg.position.set(s.c*CELL+lx,0.36,s.r*CELL+lz); scene.add(leg);
+}); break; }
+case 2: { // coffin
+const cof=new THREE.Mesh(B(0.6,0.4,1.2),M.coffin); cof.position.set(s.c*CELL,0.2,s.r*CELL); cof.castShadow=true; scene.add(cof);
+const lid=new THREE.Mesh(B(0.62,0.04,1.22),M.furn2); lid.position.set(s.c*CELL,0.42,s.r*CELL); scene.add(lid);
+// cross
+const cv=new THREE.Mesh(B(0.05,0.3,0.05),new THREE.MeshLambertMaterial({color:0xffd700})); cv.position.set(s.c*CELL,0.5,s.r*CELL-0.3); scene.add(cv);
+const ch=new THREE.Mesh(B(0.18,0.05,0.05),new THREE.MeshLambertMaterial({color:0xffd700})); ch.position.set(s.c*CELL,0.6,s.r*CELL-0.3); scene.add(ch);
+break; }
+case 3: { // bookshelf
+place(s,B(0.08,1.4,0.7),M.furn,0.7,Math.random()>0.5?Math.PI/2:0);
+for(let b=0;b<6;b++){
+const book=new THREE.Mesh(B(0.07,0.2+Math.random()*0.2,0.12+Math.random()*0.08),b%2?M.book:M.book2);
+book.position.set(s.c*CELL+(b-3)*0.1+0.05,0.5+b*0.15,s.r*CELL+(Math.random()-0.5)*0.2); scene.add(book);
+} break; }
+case 4: { // vase
+const vase=new THREE.Mesh(C(0.12,0.08,0.4,8),M.vase); vase.position.set(s.c*CELL,0.2,s.r*CELL); scene.add(vase);
+const top=new THREE.Mesh(T(0.12,0.04,8,16),M.vase); top.position.set(s.c*CELL,0.42,s.r*CELL); top.rotation.x=Math.PI/2; scene.add(top);
+break; }
+case 5: { // candelabra (tall)
+const stem=new THREE.Mesh(C(0.04,0.04,1.1,6),M.furn); stem.position.set(s.c*CELL,0.55,s.r*CELL); scene.add(stem);
+for(let a=0;a<3;a++){
+const arm=new THREE.Mesh(C(0.02,0.02,0.25,4),M.furn); arm.rotation.z=Math.PI/2;
+const angle=a*Math.PI*2/3; arm.position.set(s.c*CELL+Math.cos(angle)*0.2,1.05,s.r*CELL+Math.sin(angle)*0.2); scene.add(arm);
+const fl=new THREE.Mesh(S(0.05,5),M.flame); fl.position.set(s.c*CELL+Math.cos(angle)*0.2,1.18,s.r*CELL+Math.sin(angle)*0.2); scene.add(fl);
+const pl=new THREE.PointLight(0xff8833,0.4,2.5); pl.position.copy(fl.position); scene.add(pl);
+} break; }
+case 6: { // skull on table
+const sk=new THREE.Mesh(S(0.12,8),M.grannyH); sk.position.set(s.c*CELL,0.42,s.r*CELL); scene.add(sk);
+const jaw=new THREE.Mesh(B(0.14,0.06,0.1),M.grannyH); jaw.position.set(s.c*CELL,0.3,s.r*CELL); scene.add(jaw);
+[-0.05,0.05].forEach(x=>{ const eye=new THREE.Mesh(S(0.03,5),new THREE.MeshLambertMaterial({color:0x000000})); eye.position.set(s.c*CELL+x,0.44,s.r*CELL+0.08); scene.add(eye); });
+break; }
+case 7: { // torn curtain
+const cur=new THREE.Mesh(B(0.04,1.8,0.7),new THREE.MeshLambertMaterial({color:0x2a1422,transparent:true,opacity:0.7}));
+cur.position.set(s.c*CELL,0.9,s.r*CELL); scene.add(cur);
+const tatter=new THREE.Mesh(B(0.04,0.5,0.3),new THREE.MeshLambertMaterial({color:0x2a1422,transparent:true,opacity:0.5}));
+tatter.position.set(s.c*CELL,0.1,s.r*CELL+0.25); tatter.rotation.z=0.3; scene.add(tatter);
+break; }
+case 8: { // old chest
+const chest=new THREE.Mesh(B(0.6,0.35,0.4),M.barrel2); chest.position.set(s.c*CELL,0.175,s.r*CELL); scene.add(chest);
+const lid=new THREE.Mesh(B(0.6,0.12,0.4),M.furn2); lid.position.set(s.c*CELL,0.36,s.r*CELL-0.05); lid.rotation.x=-0.3; scene.add(lid);
+break; }
+case 9: { // mirror
+const mir=new THREE.Mesh(B(0.08,1.0,0.6),M.mirror); mir.position.set(s.c*CELL,1.0,s.r*CELL); scene.add(mir);
+const frame=new THREE.Mesh(B(0.06,1.1,0.7),M.furn); frame.position.set(s.c*CELL,1.0,s.r*CELL-0.01); scene.add(frame);
+break; }
+case 10: { // pile of bones
+for(let b=0;b<4;b++){
+const bn=new THREE.Mesh(C(0.03,0.03,0.25,5),M.grannyH);
+bn.position.set(s.c*CELL+(Math.random()-0.5)*0.3,0.06+b*0.02,s.r*CELL+(Math.random()-0.5)*0.3);
+bn.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI); scene.add(bn);
+} break; }
+case 11: { // chair
+place(s,B(0.5,0.05,0.5),M.chair,0.5,Math.random()*Math.PI);
+place(s,B(0.5,0.6,0.06),M.chair,0.8+0.3,Math.random()*Math.PI);
+break; }
+case 12: { // cobweb cluster
+for(let w=0;w<3;w++){
+const web=new THREE.Mesh(B(0.5+Math.random()*0.3,0.5+Math.random()*0.3,0.01),M.web);
+web.position.set(s.c*CELL+(Math.random()-0.5)*0.4,2.0+Math.random()*0.4,s.r*CELL+(Math.random()-0.5)*0.4);
+web.rotation.set(Math.random()*0.3,Math.random()*Math.PI,Math.random()*0.3); scene.add(web);
+} break; }
+case 13: { // crate stack
+[0,0.35].forEach(dy=>{
+const cr=new THREE.Mesh(B(0.5,0.32,0.5),M.barrel2); cr.position.set(s.c*CELL+(dy?0.1:0),0.16+dy,s.r*CELL+(dy?-0.05:0)); scene.add(cr);
+// cross lines
+const line=new THREE.Mesh(B(0.51,0.01,0.01),M.furn2); line.position.set(s.c*CELL+(dy?0.1:0),0.16+dy,s.r*CELL+(dy?-0.05:0)); scene.add(line);
+}); break; }
+}
+}
+}
+
+// ======================================================
+// MODELS
+// ======================================================
+function buildWienerDog(){
+const g=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.72,10),M.wiener); body.rotation.z=Math.PI/2; body.position.y=0.18; g.add(body);
+const belly=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.52,8),M.wienerB); belly.rotation.z=Math.PI/2; belly.position.set(0,0.13,0); g.add(belly);
+const head=new THREE.Mesh(S(0.15,8),M.wiener); head.position.set(-0.43,0.26,0); g.add(head);
+const snout=new THREE.Mesh(C(0.07,0.085,0.15,8),M.dark); snout.rotation.z=Math.PI/2; snout.position.set(-0.58,0.23,0); g.add(snout);
+const nose=new THREE.Mesh(S(0.04,6),M.nose); nose.position.set(-0.65,0.24,0); g.add(nose);
+[-0.065,0.065].forEach(z=>{
+const ear=new THREE.Mesh(new THREE.SphereGeometry(0.07,6,4),M.dark); ear.scale.set(0.5,0.85,1); ear.position.set(-0.39,0.38,z); g.add(ear);
+const eye=new THREE.Mesh(S(0.03,6),M.nose); eye.position.set(-0.51,0.29,z); g.add(eye);
+const shine=new THREE.Mesh(S(0.015,4),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:1})); shine.position.set(-0.53,0.3,z+0.01); g.add(shine);
+});
+const tail=new THREE.Mesh(C(0.025,0.04,0.27,6),M.wiener); tail.rotation.z=-0.45; tail.position.set(0.45,0.32,0); g.add(tail);
+[[-0.26,-0.055],[0.2,-0.055],[-0.26,0.055],[0.2,0.055]].forEach(([x,z])=>{ const leg=new THREE.Mesh(C(0.04,0.04,0.22,6),M.dark); leg.position.set(x,0.02,z); g.add(leg); });
+const ring=new THREE.Mesh(T(0.28,0.025,6,20),M.wiener); ring.position.y=0.55; ring.rotation.x=Math.PI/2; g.add(ring);
+g.rotation.y=Math.random()*Math.PI*2; return g;
+}
+
+function buildKey(){
+const g=new THREE.Group();
+const shaft=new THREE.Mesh(C(0.04,0.04,0.35,6),M.key); shaft.rotation.z=Math.PI/2; g.add(shaft);
+const head=new THREE.Mesh(T(0.1,0.04,6,16),M.key); head.position.set(-0.2,0,0); head.rotation.z=Math.PI/2; g.add(head);
+const tooth=new THREE.Mesh(B(0.06,0.09,0.04),M.key); tooth.position.set(0.1,0.05,0); g.add(tooth);
+const tooth2=new THREE.Mesh(B(0.06,0.07,0.04),M.key); tooth2.position.set(0.0,-0.05,0); g.add(tooth2);
+return g;
+}
+
+function buildPill(){
+const g=new THREE.Group();
+const p1=new THREE.Mesh(S(0.1,8),M.pill); g.add(p1);
+const p2=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.08,8),new THREE.MeshLambertMaterial({color:0xffffff})); p2.position.y=0; g.add(p2);
+const cross1=new THREE.Mesh(B(0.2,0.03,0.03),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:0.5})); cross1.position.y=0.01; g.add(cross1);
+const cross2=new THREE.Mesh(B(0.03,0.03,0.2),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:0.5})); cross2.position.y=0.01; g.add(cross2);
+return g;
+}
+
+function buildStar(){
+const g=new THREE.Group();
+for(let i=0;i<5;i++){
+const r=new THREE.Mesh(B(0.32,0.06,0.06),M.star);
+r.rotation.z=(i/5)*Math.PI; g.add(r);
+}
+const center=new THREE.Mesh(S(0.08,6),M.star); g.add(center);
+return g;
+}
+
+function buildGhost(angry=false){
+const mat=angry?M.ghostB:M.ghost;
+const g=new THREE.Group();
+const body=new THREE.Mesh(S(0.28,8),mat); g.add(body);
+const tail=new THREE.Mesh(C(0.2,0.04,0.35,6),mat); tail.position.y=-0.3; g.add(tail);
+// Wiggly bottom bits
+[-0.12,0,0.12].forEach(x=>{
+const wigg=new THREE.Mesh(C(0.06,0.02,0.15,4),mat); wigg.position.set(x,-0.44,0); g.add(wigg);
+});
+[-0.1,0.1].forEach(x=>{
+const eyeC=angry?0xff0000:0x0022ff;
+const eye=new THREE.Mesh(S(0.055,6),new THREE.MeshLambertMaterial({color:eyeC,emissive:eyeC,emissiveIntensity:2.5,transparent:true,opacity:0.9}));
+eye.position.set(x,0.07,0.24); g.add(eye);
+});
+if(angry){
+const mouth=new THREE.Mesh(C(0.06,0.06,0.05,6),new THREE.MeshLambertMaterial({color:0xff0000,emissive:0xff0000,emissiveIntensity:1}));
+mouth.position.set(0,-0.08,0.26); mouth.rotation.x=Math.PI/2; g.add(mouth);
+}
+const glowCol=angry?0xff4444:0x6688ff;
+const glow=new THREE.PointLight(glowCol,0.6,3); g.add(glow);
+return g;
+}
+
+function buildGranny(){
+const g=new THREE.Group();
+const body=new THREE.Mesh(C(0.33,0.45,1.15,10),M.grannyB); body.position.y=0.58; g.add(body);
+const skirt=new THREE.Mesh(C(0.52,0.62,0.4,10),M.grannyB); skirt.position.y=0.2; g.add(skirt);
+const head=new THREE.Mesh(S(0.3,10),M.grannyH); head.position.y=1.45; g.add(head);
+const hair=new THREE.Mesh(S(0.26,8),M.grannyW); hair.position.y=1.7; g.add(hair);
+const bun=new THREE.Mesh(S(0.16,8),M.grannyW); bun.position.set(0,1.84,0); g.add(bun);
+[-0.12,0.12].forEach(x=>{
+const eye=new THREE.Mesh(S(0.075,8),M.eyeRed); eye.position.set(x,1.46,0.27); g.add(eye); grannyEyeMeshes.push(eye);
+const pupil=new THREE.Mesh(S(0.038,6),M.nose); pupil.position.set(x,1.46,0.33); g.add(pupil);
+const eg=new THREE.PointLight(0xff0000,0.7,2); eg.position.set(x,1.46,0.32); g.add(eg);
+});
+const nose=new THREE.Mesh(S(0.048,6),M.dark); nose.position.set(0,1.36,0.31); g.add(nose);
+for(let i=0;i<5;i++){
+const tooth=new THREE.Mesh(B(0.04,0.07,0.04),new THREE.MeshLambertMaterial({color:0xffeecc}));
+tooth.position.set(-0.1+i*0.05,1.26+Math.abs(i-2)*0.025,0.3); g.add(tooth);
+}
+[-1,1].forEach(s=>{
+const arm=new THREE.Mesh(C(0.07,0.07,0.68,6),M.grannyB); arm.rotation.z=s*0.65; arm.position.set(s*0.5,0.88,0); g.add(arm);
+const forearm=new THREE.Mesh(C(0.06,0.06,0.52,6),M.grannyH); forearm.rotation.z=s*0.42; forearm.position.set(s*0.75,1.12,0); g.add(forearm);
+const needle=new THREE.Mesh(C(0.022,0.022,1.0,4),M.needle); needle.rotation.z=s*(-0.75); needle.position.set(s*0.9,1.22,0); g.add(needle);
+});
+[-0.15,0.15].forEach(x=>{
+const leg=new THREE.Mesh(C(0.1,0.1,0.5,6),M.grannyB); leg.position.set(x,-0.06,0); g.add(leg);
+const shoe=new THREE.Mesh(B(0.22,0.1,0.3),M.nose); shoe.position.set(x,-0.32,0.04); g.add(shoe);
+});
+g.castShadow=true; return g;
+}
+
+// ======================================================
+// POWERUP SPAWNER
+// ======================================================
+function spawnPowerup(){
+const freeList=[];
+for(let r=1;r<MAP_H-1;r++) for(let c=1;c<MAP_W-1;c++) if(grid[r][c]===0) freeList.push({r,c});
+if(!freeList.length) return;
+const spot=freeList[Math.floor(Math.random()*freeList.length)];
+const types=['speed','freeze','invincible'];
+const type=types[Math.floor(Math.random()*types.length)];
+const g=new THREE.Group();
+let mat, lightCol, label;
+if(type==='speed'){ mat=M.speed; lightCol=0x00ffff; label='⚡ SPRINT RESTORED!'; }
+else if(type==='freeze'){ mat=M.freeze; lightCol=0x88eeff; label='❄️ GRANNY FROZEN!'; }
+else{ mat=M.star; lightCol=0xffff00; label='✨ INVINCIBLE!'; }
+const orb=new THREE.Mesh(S(0.2,10),mat); g.add(orb);
+const ring=new THREE.Mesh(T(0.33,0.04,6,20),mat); ring.rotation.x=Math.PI/2; g.add(ring);
+g.add(ptLight(lightCol,1.5,4,0,0,0));
+g.position.set(spot.c*CELL,0.65,spot.r*CELL);
+scene.add(g);
+spawnedItems.push({group:g,c:spot.c,r:spot.r,type,label,picked:false});
+}
+
+// ======================================================
+// BFS PATHFINDING
+// ======================================================
+function bfsPath(fromC,fromR,toC,toR){
+const key=(c,r)=>c*100+r;
+const visited=new Set([key(fromC,fromR)]);
+const q=[{c:fromC,r:fromR,path:[]}];
+const dirs=[{c:1,r:0},{c:-1,r:0},{c:0,r:1},{c:0,r:-1},{c:1,r:1},{c:-1,r:1},{c:1,r:-1},{c:-1,r:-1}];
+while(q.length){
+const cur=q.shift();
+if(cur.c===toC&&cur.r===toR) return cur.path;
+for(const d of dirs){
+const nc=cur.c+d.c, nr=cur.r+d.r;
+if(nc<0||nr<0||nc>=MAP_W||nr>=MAP_H) continue;
+if(Math.abs(d.c)===1&&Math.abs(d.r)===1&&(grid[cur.r]?.[nc]===1||grid[nr]?.[cur.c]===1)) continue;
+const k=key(nc,nr);
+if(!visited.has(k)&&grid[nr]?.[nc]===0){ visited.add(k); q.push({c:nc,r:nr,path:[...cur.path,{c:nc,r:nr}]}); }
+}
+}
+return [];
+}
+
+// ======================================================
+// COLLISION
+// ======================================================
+function collidesWall(x,z,r=0.42){
+const c=Math.round(x/CELL), row=Math.round(z/CELL);
+for(let dc=-1;dc<=1;dc++) for(let dr=-1;dr<=1;dr++){
+const nc=c+dc, nr=row+dr;
+if(nc<0||nr<0||nc>=MAP_W||nr>=MAP_H) continue;
+if(grid[nr]?.[nc]===1&&Math.abs(x-nc*CELL)<CELL/2+r&&Math.abs(z-nr*CELL)<CELL/2+r) return true;
+}
+return false;
+}
+
+// ======================================================
+// HUD
+// ======================================================
+function updateHud(){
+document.getElementById('boneCount').textContent=bonesCollected;
+document.getElementById('boneTotal').textContent=totalBones;
+document.getElementById('wienerCount').textContent=wienersSaved;
+document.getElementById('keyCount').textContent=keyCount;
+document.getElementById('pillCount').textContent=pillCount;
+document.getElementById('starCount').textContent=starCount;
+document.getElementById('scoreDisp').textContent=score;
+document.getElementById('multDisp').textContent='x'+scoreMultiplier.toFixed(1);
+}
+
+function updateHearts(){
+const hb=document.getElementById('healthBar');
+hb.innerHTML='';
+for(let i=0;i<maxHp;i++){
+const h=document.createElement('div');
+h.className='heart'+(i>=playerHp?' empty':'');
+h.textContent='❤️';
+if(i===playerHp-1&&invincTimer>0.1) h.classList.add('hit');
+hb.appendChild(h);
+}
+}
+
+function updateSprintBar(){
+const f=document.getElementById('sprintFill'), e=document.getElementById('sprintExh');
+f.style.width=sprintStamina+'%';
+f.style.background=sprintStamina>50?'linear-gradient(90deg,#0099cc,#44ddff)':sprintStamina>25?'linear-gradient(90deg,#cc8800,#ffcc00)':'linear-gradient(90deg,#cc2200,#ff4400)';
+e.style.display=sprintExhausted?'block':'none';
+}
+
+// ======================================================
+// WARNINGS & TOASTS
+// ======================================================
+let invincFull=false;
+function showWarning(txt,color='#ff0000'){ const el=document.getElementById('warningMsg'); el.textContent=txt; el.style.color=color; el.style.opacity='1'; warningTimer=2.2; }
+function addToast(txt,color='#fff'){ toastQueue.push({txt,color}); }
+function processToast(dt){
+const el=document.getElementById('toast');
+if(toastTimer>0){ toastTimer-=dt; if(toastTimer<=0) el.style.opacity='0'; return; }
+if(toastQueue.length){ const n=toastQueue.shift(); el.textContent=n.txt; el.style.color=n.color; el.style.opacity='1'; toastTimer=2.0; }
+}
+
+// ======================================================
+// JUMPSCARE
+// ======================================================
+const jumpscareTexts=['👵','👁️','🩸','💀','🧟'];
+function triggerJumpscare(txt){
+sfxJump();
+const jc=document.getElementById('jumpscareContainer');
+document.getElementById('jumpscareImg').textContent=txt||jumpscareTexts[Math.floor(Math.random()*jumpscareTexts.length)];
+jc.style.opacity='1';
+jc.style.background='rgba(80,0,0,0.3)';
+document.getElementById('scareFlash').style.background='rgba(255,255,255,0.9)';
+setTimeout(()=>{ jc.style.opacity='0'; jc.style.background='rgba(0,0,0,0)'; document.getElementById('scareFlash').style.background='rgba(255,255,255,0)'; },750);
+}
+
+// ======================================================
+// MINIMAP — granny hidden unless close
+// ======================================================
+const mmCtx=document.getElementById('minimapCanvas').getContext('2d');
+const GRANNY_RADAR_DIST=8; // cells
+function drawMinimap(){
+const mw=150,mh=150;
+mmCtx.clearRect(0,0,mw,mh);
+mmCtx.fillStyle='rgba(5,0,8,0.9)';
+mmCtx.fillRect(0,0,mw,mh);
+const cw=mw/MAP_W, ch=mh/MAP_H;
+
+// Walls
+for(let r=0;r<MAP_H;r++) for(let c=0;c<MAP_W;c++){
+if(grid[r]?.[c]!==1) continue;
+mmCtx.fillStyle=(r===0||r===MAP_H-1||c===0||c===MAP_W-1)?'#3d1e2e':'#4a2234';
+mmCtx.fillRect(c*cw,r*ch,cw,ch);
+}
+// Door
+if(doorMesh){ mmCtx.fillStyle=doorOpen?'#44ff88':'#553322'; mmCtx.fillRect(doorMesh.c*cw,doorMesh.r*ch,cw,ch); }
+// Bones
+boneMeshes.forEach(b=>{ if(b.collected)return; mmCtx.fillStyle='#ffcc44'; mmCtx.beginPath(); mmCtx.arc(b.c*cw+cw/2,b.r*ch+ch/2,1.8,0,Math.PI*2); mmCtx.fill(); });
+// Collectibles
+collectibleMeshes.forEach(c=>{ if(c.collected)return; const col=c.type==='key'?'#ffd700':c.type==='pill'?'#ff44aa':'#ffff00'; mmCtx.fillStyle=col; mmCtx.beginPath(); mmCtx.arc(c.c*cw+cw/2,c.r*ch+ch/2,2,0,Math.PI*2); mmCtx.fill(); });
+// Wieners
+wienerMeshes.forEach(w=>{ if(w.saved)return; mmCtx.fillStyle='#ff7733'; mmCtx.beginPath(); mmCtx.arc(w.c*cw+cw/2,w.r*ch+ch/2,2.2,0,Math.PI*2); mmCtx.fill(); });
+
+// Granny — only show when close enough
+const pGC=playerPos.x/CELL, pGR=playerPos.z/CELL;
+const gGC=grannyPos.x/CELL, gGR=grannyPos.z/CELL;
+const grannyDist=Math.hypot(pGC-gGC,pGR-gGR);
+if(grannyDist<GRANNY_RADAR_DIST||grannyScare){
+const alpha=Math.min(1,(GRANNY_RADAR_DIST-grannyDist)/GRANNY_RADAR_DIST+0.1);
+mmCtx.save();
+mmCtx.globalAlpha=grannyScare?0.6:alpha;
+mmCtx.fillStyle=grannyScare?'#ffff00':'#ff0000';
+mmCtx.shadowBlur=8; mmCtx.shadowColor=mmCtx.fillStyle;
+mmCtx.beginPath(); mmCtx.arc(gGC*cw,gGR*ch,4.5,0,Math.PI*2); mmCtx.fill();
+// Granny icon
+mmCtx.font='9px serif'; mmCtx.textAlign='center'; mmCtx.fillStyle='#fff'; mmCtx.fillText('👵',gGC*cw,gGR*ch+4);
+mmCtx.restore();
+}
+
+// Player
+mmCtx.fillStyle='#44ddff'; mmCtx.shadowBlur=6; mmCtx.shadowColor='#44ddff';
+mmCtx.beginPath(); mmCtx.arc(pGC*cw,pGR*ch,4,0,Math.PI*2); mmCtx.fill();
+// Direction
+mmCtx.strokeStyle='#44ddff'; mmCtx.lineWidth=1.5; mmCtx.beginPath();
+mmCtx.moveTo(pGC*cw,pGR*ch); mmCtx.lineTo(pGC*cw-Math.sin(yaw)*12,pGR*ch-Math.cos(yaw)*12); mmCtx.stroke();
+mmCtx.shadowBlur=0;
+}
+
+// ======================================================
+// PAUSE
+// ======================================================
+function pauseGame(){
+gamePaused=true; gameActive=false;
+document.exitPointerLock?.();
+document.getElementById('pauseScreen').classList.remove('hidden');
+// Sync pause sliders
+document.getElementById('p_fov').value=settings.fov; document.getElementById('pval_fov').textContent=settings.fov;
+document.getElementById('p_bright').value=settings.bright; document.getElementById('pval_bright').textContent=settings.bright;
+document.getElementById('p_sens').value=settings.sens; document.getElementById('pval_sens').textContent=settings.sens;
+}
+function resumeGame(){
+document.getElementById('pauseScreen').classList.add('hidden');
+gamePaused=false; gameActive=true;
+clock.getDelta(); // flush dt
+tick();
+}
+function quitToMenu(){
+gameActive=false; gamePaused=false;
+document.exitPointerLock?.();
+['pauseScreen','loseScreen','winScreen'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+document.getElementById('startScreen').classList.remove('hidden');
+renderScoreboard();
+if(animId){ cancelAnimationFrame(animId); animId=null; }
+}
+
+// ======================================================
+// SCOREBOARD (localStorage)
+// ======================================================
+function saveScore(pts,mode,time,bones,wieners){
+const key='granny_scores'; let scores=[];
+try{ scores=JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){}
+scores.push({pts,mode,time,bones,wieners,date:Date.now()});
+scores.sort((a,b)=>b.pts-a.pts);
+scores=scores.slice(0,10);
+try{ localStorage.setItem(key,JSON.stringify(scores)); }catch(e){}
+return scores;
+}
+function getScores(){
+try{ return JSON.parse(localStorage.getItem('granny_scores')||'[]'); }catch(e){ return []; }
+}
+function renderScoreboard(){
+const scores=getScores();
+const sl=document.getElementById('scoreList');
+if(!scores.length){ sl.innerHTML='<div class="no-scores">No runs yet. Be the first!</div>'; return; }
+const rankSymbols=['🥇','🥈','🥉'];
+sl.innerHTML=scores.map((s,i)=>`
+<div class="score-entry">
+<span class="score-rank ${i===0?'first':i===1?'second':i===2?'third':''}">${rankSymbols[i]||('#'+(i+1))}</span>
+<span style="color:#ccc;flex:1;">${s.bones}🦴 ${s.wieners}🌭 ${s.time}s</span>
+<span class="score-mode ${s.mode}">${s.mode.toUpperCase()}</span>
+<span class="score-pts">${s.pts}</span>
+</div>`).join('');
+}
+
+// ======================================================
+// SCORING
+// ======================================================
+function addScore(pts){ score+=Math.round(pts*scoreMultiplier); updateHud(); }
+
+// ======================================================
+// PLAYER HIT
+// ======================================================
+let invincDuration=3.0;
+function playerHit(){
+if(invincTimer>0) return; // invincible
+playerHp--;
+sfxHurt();
+invincTimer=invincDuration;
+updateHearts();
+document.getElementById('bloodFlash').style.background='rgba(255,0,30,0.5)';
+setTimeout(()=>document.getElementById('bloodFlash').style.background='rgba(255,0,30,0)',200);
+if(playerHp<=0){
+triggerJumpscare('👵 GOT YOU!');
+gameActive=false;
+setTimeout(()=>endGame(false),600);
+} else {
+showWarning('💔 HIT! '+(playerHp)+' HEART'+(playerHp!==1?'S':'')+' LEFT!','#ff4444');
+triggerJumpscare();
+}
+}
+
+// ======================================================
+// MAIN GAME START
+// ======================================================
+function startGame(){
+const mode=selectedMode;
+const cfg=MODES[mode];
+maxHp=cfg.maxHp; playerHp=maxHp;
+['startScreen','loseScreen','winScreen','pauseScreen'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+gameActive=true; gamePaused=false;
+buildMap(mode);
+updateHearts(); updateHud();
+applySettings();
+clock.start();
+if(animId) cancelAnimationFrame(animId);
+tick();
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+document.getElementById('playAgainBtn').addEventListener('click',startGame);
+renderScoreboard();
+applySettings();
+});
+
+// ======================================================
+// GAME LOOP
+// ======================================================
+function tick(){
+if(!gameActive||gamePaused){ animId=null; return; }
+animId=requestAnimationFrame(tick);
+const dt=Math.min(clock.getDelta(),0.05);
+update(dt);
+renderer.render(scene,camera);
+}
+
+// ======================================================
+// UPDATE
+// ======================================================
+function update(dt){
+const t=Date.now()*0.001;
+const cfg=MODES[selectedMode];
+
+// ---- SPRINT ----
+const wantSprint=keys['ShiftLeft']||keys['ShiftRight']||keys['Space']||mob.sprint;
+isSprinting=wantSprint&&!sprintExhausted&&sprintStamina>0;
+if(isSprinting){ sprintStamina=Math.max(0,sprintStamina-dt*cfg.staminaDrain); if(sprintStamina<=0) sprintExhausted=true; }
+else { sprintStamina=Math.min(100,sprintStamina+dt*(sprintExhausted?6:14)); if(sprintExhausted&&sprintStamina>=30) sprintExhausted=false; }
+updateSprintBar();
+
+// ---- PLAYER MOVE ----
+const ms=isSprinting?8.8:4.8;
+const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+const rgt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+let mv=new THREE.Vector3();
+if(keys['KeyW']||keys['ArrowUp']||mob.w) mv.add(fwd);
+if(keys['KeyS']||keys['ArrowDown']||mob.s) mv.sub(fwd);
+if(keys['KeyA']||keys['ArrowLeft']||mob.a) mv.sub(rgt);
+if(keys['KeyD']||keys['ArrowRight']||mob.d) mv.add(rgt);
+const moving=mv.lengthSq()>0;
+if(moving){
+mv.normalize().multiplyScalar(ms*dt);
+if(!collidesWall(playerPos.x+mv.x,playerPos.z)) playerPos.x+=mv.x;
+if(!collidesWall(playerPos.x,playerPos.z+mv.z)) playerPos.z+=mv.z;
+footstepTimer-=dt;
+if(footstepTimer<=0){ sfxFootstep(isSprinting); footstepTimer=isSprinting?0.22:0.36; }
+// Score trickle
+scoreMultiplier=Math.min(5,1+bonesCollected*0.2+(wienersSaved*0.3));
+} else { scoreMultiplier=Math.max(1,scoreMultiplier-dt*0.5); }
+playerPos.x=Math.max(0.6,Math.min((MAP_W-1)*CELL-0.6,playerPos.x));
+playerPos.z=Math.max(0.6,Math.min((MAP_H-1)*CELL-0.6,playerPos.z));
+
+// ---- HEAD BOB ----
+bobTime+=dt*(moving?(isSprinting?9:5):0);
+camera.position.set(playerPos.x+Math.sin(bobTime*0.5)*0.022,playerHeight+Math.sin(bobTime)*0.065*(moving?1:0),playerPos.z);
+camera.rotation.order='YXZ'; camera.rotation.y=yaw; camera.rotation.x=pitch;
+
+// ---- INVINCIBILITY ----
+if(invincTimer>0){ invincTimer-=dt; camera.rotation.z=Math.sin(t*20)*0.04*(invincTimer/invincDuration); }
+else { camera.rotation.z=0; }
+
+// ---- GRANNY AI ----
+const dist=grannyPos.distanceTo(playerPos);
+const pGC=Math.round(playerPos.x/CELL), pGR=Math.round(playerPos.z/CELL);
+const gGC=Math.round(grannyPos.x/CELL), gGR=Math.round(grannyPos.z/CELL);
+
+let targetGrannySpeed;
+if(grannyFrozen){ targetGrannySpeed=0; grannyFrozenTimer-=dt; if(grannyFrozenTimer<=0) grannyFrozen=false; }
+else if(grannyScare){ targetGrannySpeed=1.2; grannyScareTimer-=dt; if(grannyScareTimer<=0) grannyScare=false; }
+else { targetGrannySpeed=grannyBaseSpeed*(1+bonesCollected*0.18)*(dist<4?1.35:1); }
+grannySpeed+=(targetGrannySpeed-grannySpeed)*dt*4;
+
+grannyPathTimer-=dt;
+if(grannyPathTimer<=0){
+grannyPathTimer=0.5;
+if(grannyFrozen){ /* no path update */ }
+else if(grannyScare){
+const awayC=Math.max(1,Math.min(MAP_W-2,gGC*2-pGC));
+const awayR=Math.max(1,Math.min(MAP_H-2,gGR*2-pGR));
+grannyPath=bfsPath(gGC,gGR,awayC,awayR);
+} else {
+grannyPath=bfsPath(gGC,gGR,pGC,pGR);
+}
+}
+
+if(grannyFrozen){
+granny3d.visible=Math.floor(t*6)%2===0;
+if(grannyLight3d) grannyLight3d.color.setHex(0x44aaff);
+} else {
+granny3d.visible=true;
+if(grannyScare) granny3d.visible=Math.floor(t*10)%2===0;
+if(!grannyNextCell||grannyPos.distanceTo(new THREE.Vector3(grannyNextCell.c*CELL,0,grannyNextCell.r*CELL))<0.12){
+if(grannyPath.length>0) grannyNextCell=grannyPath.shift();
+}
+if(grannyNextCell&&!grannyFrozen){
+const tgt=new THREE.Vector3(grannyNextCell.c*CELL,0,grannyNextCell.r*CELL);
+const toT=tgt.clone().sub(grannyPos);
+if(toT.length()>0.04){ toT.normalize().multiplyScalar(grannySpeed*dt); grannyPos.add(toT); }
+granny3d.rotation.y=Math.atan2(playerPos.x-grannyPos.x,playerPos.z-grannyPos.z);
+}
+if(grannyLight3d){ grannyLight3d.color.setHex(0xff0000); }
+}
+granny3d.position.set(grannyPos.x,Math.abs(Math.sin(t*6.5))*0.055,grannyPos.z);
+
+// ---- BLINK ----
+blinkTimer-=dt;
+if(blinkTimer<=0){ eyeOpen=!eyeOpen; blinkTimer=eyeOpen?(1.5+Math.random()*2):0.1; grannyEyeMeshes.forEach(e=>e.material.emissiveIntensity=eyeOpen?3:0); }
+
+// ---- GHOSTS ----
+ghostMeshes.forEach(g=>{
+const d=g.userData; d.floatOffset+=dt*d.floatSpeed; d.modeTimer-=dt;
+g.position.y=1.35+Math.sin(d.floatOffset)*0.32;
+if(d.screamTimer>0) d.screamTimer-=dt;
+
+// Mode switching
+if(d.modeTimer<=0){
+const modes=GHOST_MODES;
+d.mode=d.angry?'chase':modes[Math.floor(Math.random()*modes.length)];
+d.modeTimer=2+Math.random()*5;
+}
+
+const gDist=g.position.distanceTo(playerPos);
+
+if(d.mode==='chase'||d.angry){
+// Chase player
+const toP=new THREE.Vector3(playerPos.x-g.position.x,0,playerPos.z-g.position.z);
+if(toP.length()>0.3){ toP.normalize().multiplyScalar(dt*(d.angry?1.8:1.2)); g.position.x+=toP.x; g.position.z+=toP.z; }
+g.rotation.y=Math.atan2(playerPos.x-g.position.x,playerPos.z-g.position.z);
+// Angry ghosts jumpscare
+if(d.angry&&gDist<2.5&&d.screamTimer<=0){
+d.screamTimer=6;
+triggerJumpscare('👻');
+showWarning('👻 GHOST!','#8888ff');
+if(invincTimer<=0){ playerHit(); }
+}
+} else if(d.mode==='flee'){
+const awayX=g.position.x-playerPos.x, awayZ=g.position.z-playerPos.z;
+const len=Math.hypot(awayX,awayZ)||1;
+const dx=awayX/len*dt*0.9, dz=awayZ/len*dt*0.9;
+if(!collidesWall(g.position.x+dx,g.position.z,0.2)) g.position.x+=dx;
+if(!collidesWall(g.position.x,g.position.z+dz,0.2)) g.position.z+=dz;
+} else if(d.mode==='wander'||d.mode==='patrol'){
+d.driftAngle+=dt*d.driftSpeed*0.3;
+const dx=Math.sin(d.driftAngle)*0.5*dt, dz=Math.cos(d.driftAngle)*0.5*dt;
+if(!collidesWall(g.position.x+dx,g.position.z,0.2)) g.position.x+=dx;
+else d.driftAngle+=Math.PI*0.5;
+if(!collidesWall(g.position.x,g.position.z+dz,0.2)) g.position.z+=dz;
+// Wander ghosts do random screams near player
+if(gDist<3&&Math.random()<dt*0.2&&d.screamTimer<=0){
+d.screamTimer=8;
+triggerJumpscare('👻');
+}
+}
+// Flicker opacity
+g.children.forEach(c=>{ if(c.material?.opacity!==undefined) c.material.opacity=0.22+Math.sin(t*3.5+d.floatOffset)*0.13; });
+});
+
+// ---- BONES ----
+boneMeshes.forEach(b=>{
+if(b.collected) return;
+b.group.rotation.y+=dt*2.8;
+b.group.position.y=0.5+Math.sin(t*2.5+b.c)*0.14;
+if(Math.hypot(playerPos.x-b.group.position.x,playerPos.z-b.group.position.z)<1.05){
+b.collected=true; scene.remove(b.group); bonesCollected++;
+sfxBone(); addScore(100);
+updateHud();
+if(bonesCollected>=totalBones){
+doorOpen=true; doorMesh.mesh.material=M.doorOpen;
+const dl=new THREE.PointLight(0x44ff88,3.5,7); dl.position.set(doorMesh.c*CELL,1.5,doorMesh.r*CELL); scene.add(dl);
+document.getElementById('doorHint').style.display='inline';
+showWarning('🚪 ALL BONES! FIND THE DOOR!','#44ff88');
+} else {
+grannyAngryTimer=0.5;
+if(bonesCollected===4) addToast('😡 GRANNY SPEEDS UP!','#ff8800');
+if(bonesCollected===8) addToast('😡 GRANNY IS FURIOUS!','#ff4400');
+}
+}
+});
+
+// ---- WIENERS ----
+wienerMeshes.forEach(w=>{
+if(w.saved) return;
+w.group.rotation.y+=dt*1.8;
+w.group.position.y=0.2+Math.sin(t*3.5+w.c)*0.08;
+if(Math.hypot(playerPos.x-w.group.position.x,playerPos.z-w.group.position.z)<1.1){
+w.saved=true; scene.remove(w.group); wienersSaved++;
+sfxWiener(); addScore(200);
+updateHud(); addToast('🌭 WIENER RESCUED! +200','#ff9944');
+}
+});
+
+// ---- COLLECTIBLES (keys, pills, stars) ----
+collectibleMeshes.forEach(c=>{
+if(c.collected) return;
+c.group.rotation.y+=dt*2.2;
+c.group.position.y=0.6+Math.sin(t*3+c.c+c.r)*0.1;
+if(Math.hypot(playerPos.x-c.group.position.x,playerPos.z-c.group.position.z)<1.0){
+c.collected=true; scene.remove(c.group);
+if(c.type==='key'){
+keyCount++; sfxKey(); addScore(150);
+addToast('🔑 KEY FOUND! +150','#ffd700');
+// 3 keys = bonus open door
+if(keyCount>=3&&!doorOpen){
+doorOpen=true; doorMesh.mesh.material=M.doorOpen;
+const dl=new THREE.PointLight(0x44ff88,3,7); dl.position.set(doorMesh.c*CELL,1.5,doorMesh.r*CELL); scene.add(dl);
+document.getElementById('doorHint').style.display='inline';
+showWarning('🗝️ 3 KEYS! DOOR UNLOCKED!','#ffd700');
+}
+} else if(c.type==='pill'){
+pillCount++; sfxPill(); addScore(75);
+if(playerHp<maxHp){ playerHp++; updateHearts(); addToast('💊 HEALED! +1 HEART','#ff44aa'); }
+else addToast('💊 HEALTH FULL!','#ff44aa');
+} else if(c.type==='scare'){
+starCount++; sfxWiener(); addScore(100);
+grannyScare=true; grannyScareTimer=5;
+triggerJumpscare('😱 GRANNY SCARED!');
+addToast('⭐ GRANNY IS FLEEING!','#ffff44');
+}
+updateHud();
+}
+});
+
+// ---- SPAWNED POWERUPS ----
+spawnedItems.forEach(item=>{
+if(item.picked) return;
+item.group.rotation.y+=dt*3.5;
+item.group.position.y=0.65+Math.sin(t*4.5+item.c)*0.12;
+if(Math.hypot(playerPos.x-item.group.position.x,playerPos.z-item.group.position.z)<1.1){
+item.picked=true; scene.remove(item.group);
+if(item.type==='speed'){ sprintStamina=100; sprintExhausted=false; addToast('⚡ SPRINT FULL!','#44ddff'); sfxKey(); }
+else if(item.type==='freeze'){ grannyFrozen=true; grannyFrozenTimer=5; addToast('❄️ GRANNY FROZEN 5s!','#88eeff'); sfxKey(); triggerJumpscare('❄️'); }
+else if(item.type==='invincible'){ invincTimer=8; invincDuration=8; addToast('✨ INVINCIBLE 8s!','#ffffff'); sfxWiener(); showWarning('✨ INVINCIBLE!','#ffffff'); }
+addScore(50);
+}
+});
+spawnTimer-=dt;
+if(spawnTimer<=0){ spawnTimer=10+Math.random()*8; spawnPowerup(); }
+
+// ---- CANDLE FLICKER ----
+candleMeshes.forEach(c=>{ c.light.intensity=c.base*(0.82+Math.sin(t*8+c.group.position.x)*0.18+Math.random()*0.08); });
+
+// ---- DOOR CHECK ----
+if(doorOpen&&doorMesh&&Math.hypot(playerPos.x-doorMesh.c*CELL,playerPos.z-doorMesh.r*CELL)<1.4){ endGame(true); return; }
+
+// ---- CAUGHT ----
+if(dist<0.95&&!grannyScare&&!grannyFrozen&&invincTimer<=0){
+playerHit(); if(!gameActive) return;
+}
+
+// Near-miss scare flash
+if(dist<2.5&&!grannyScare&&!grannyFrozen&&Math.random()<dt*0.5){
+document.getElementById('scareFlash').style.background='rgba(255,0,0,0.18)';
+setTimeout(()=>document.getElementById('scareFlash').style.background='rgba(255,255,255,0)',120);
+}
+
+// ---- BLOOD OVERLAY ----
+const fTarget=(!grannyScare&&!grannyFrozen)?(dist<2.5?0.38:dist<5?0.18:dist<9?0.06:0):0;
+flashIntensity+=(fTarget-flashIntensity)*0.1;
+document.getElementById('bloodFlash').style.background=`rgba(255,0,30,${flashIntensity})`;
+
+// Proximity pulsing border
+const pRing=document.getElementById('proximityRing');
+if(!grannyScare&&!grannyFrozen&&dist<10){
+const i=Math.max(0,(10-dist)/10)*80;
+const pulse=Math.sin(t*5)*0.3+0.7;
+pRing.style.boxShadow=`inset 0 0 ${i*pulse}px ${i*0.4}px rgba(255,0,0,${i/250})`;
+} else { pRing.style.boxShadow='none'; }
+
+// Heartbeat camera bob when close
+if(dist<6&&!grannyScare){ camera.rotation.z+=Math.sin(t*10)*0.002*(6-dist)/6; }
+
+// ---- GRANNY ANGRY FLASH ----
+if(grannyAngryTimer>0){ grannyAngryTimer-=dt; if(grannyLight3d) grannyLight3d.intensity=2+Math.sin(t*25)*4; }
+else if(grannyLight3d&&!grannyFrozen) grannyLight3d.intensity=grannyScare?0.3:2.2;
+
+// ---- DANGER TEXT ----
+const de=document.getElementById('danger');
+if(grannyFrozen) de.innerHTML='❄️ <span style="color:#88eeff">GRANNY FROZEN!</span>';
+else if(grannyScare) de.innerHTML='😂 <span style="color:#ffff44">GRANNY RUNNING!</span>';
+else if(invincTimer>0) de.innerHTML='✨ <span style="color:#fff">INVINCIBLE '+(invincTimer|0)+'s</span>';
+else if(dist<2.0) de.innerHTML='💀 <span style="color:#ff0000;animation:flashText 0.15s infinite;display:inline-block">BEHIND YOU!!!</span>';
+else if(dist<3.5) de.textContent='⚠️ GRANNY IS HERE!!!';
+else if(dist<7) de.textContent='😱 Getting closer...';
+else if(dist<12) de.textContent='👀 She\'s hunting you...';
+else de.textContent='';
+
+// ---- WARNING FADE ----
+if(warningTimer>0){ warningTimer-=dt; if(warningTimer<=0) document.getElementById('warningMsg').style.opacity='0'; }
+processToast(dt);
+updateHud();
+drawMinimap();
+
+// Time-based score bonus
+if(moving) addScore(dt*2);
+}
+
+// ======================================================
+// END GAME
+// ======================================================
+function endGame(won){
+gameActive=false; gamePaused=false;
+document.exitPointerLock?.();
+const elapsed=Math.round((Date.now()-gameStartTime)/1000);
+const finalScore=Math.round(score+(won?2000:0)+(wienersSaved*300)+(bonesCollected*50)+(elapsed>0?Math.max(0,3000-elapsed*5):0));
+const scores=saveScore(finalScore,selectedMode,elapsed,bonesCollected,wienersSaved);
+const isNewBest=scores[0]?.pts===finalScore&&scores.filter(s=>s.pts===finalScore).length===1;
+
+setTimeout(()=>{
+if(won){
+document.getElementById('winScreen').classList.remove('hidden');
+document.getElementById('winStats').innerHTML=statBox(bonesCollected+'/'+totalBones,'BONES')+statBox(wienersSaved,'WIENERS')+statBox(elapsed+'s','TIME')+statBox(finalScore,'SCORE');
+if(isNewBest) document.getElementById('newBestBadge').classList.remove('hidden');
+else document.getElementById('newBestBadge').classList.add('hidden');
+document.getElementById('winPts').textContent='🏆 SCORE: '+finalScore;
+} else {
+document.getElementById('loseScreen').classList.remove('hidden');
+document.getElementById('loseStats').innerHTML=statBox(bonesCollected+'/'+totalBones,'BONES')+statBox(wienersSaved,'WIENERS')+statBox(elapsed+'s','TIME')+statBox(finalScore,'SCORE');
+document.getElementById('loseMsg').textContent=selectedMode==='hard'?'One hit is all it takes. Try easier?':'Granny turns you into a sweater...';
+document.getElementById('losePts').textContent='💀 SCORE: '+finalScore;
+}
+},500);
+}
+
+function statBox(val,lbl){ return `<div class="stat-box"><span class="val">${val}</span><span class="lbl">${lbl}</span></div>`; }
+</script>
+</body>
+</html>
